@@ -304,7 +304,11 @@ function einstellungenBinden(){
 async function dateiTeilen(name, inhalt, titel){
   const {FS, Share} = P();
   try {
-    const r = await FS.writeFile({path: name, data: inhalt, directory: "CACHE", encoding: "utf8"});
+    // Text (CSV, Kalender) als UTF-8, Binärdateien (PDF) als Base64
+    const bin = inhalt instanceof Uint8Array;
+    let data = inhalt;
+    if(bin){ let t = ""; for(let i = 0; i < inhalt.length; i += 0x8000) t += String.fromCharCode.apply(null, inhalt.subarray(i, i + 0x8000)); data = btoa(t); }
+    const r = await FS.writeFile({path: name, data, directory: "CACHE", ...(bin ? {} : {encoding: "utf8"})});
     await Share.share({title: titel || name, files: [r.uri]});
   } catch(e){
     if(!/cancel/i.test(e?.message || "")) api.toast("Teilen fehlgeschlagen: " + (e?.message || e));
